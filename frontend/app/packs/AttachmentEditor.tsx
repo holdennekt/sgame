@@ -24,9 +24,9 @@ function AttachmentPreview({ attachment }: { attachment: AttachmentFormData }) {
   }
   if (attachment.kind === "existing" && attachment.status === "failed") {
     return (
-      <div className="flex items-center gap-2.5 px-3 py-2.5 rounded-lg border border-danger/60 bg-surface-raised">
+      <div className="flex items-start gap-2.5 px-3 py-2.5 rounded-lg border border-danger/60 bg-surface-raised">
         <FiAlertCircle size={15} className="shrink-0 text-danger" />
-        <span className="flex-1 min-w-0 text-xs text-danger truncate">
+        <span className="flex-1 min-w-0 text-xs leading-[15px] text-danger break-words">
           {attachment.error || "Processing failed, try a different file"}
         </span>
       </div>

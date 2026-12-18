@@ -101,9 +101,8 @@ services:
       minio:
         condition: service_healthy
     cpus: 1.0
+    # no tmpfs on /tmp: buffered sources/outputs (up to 100 MiB each, 5 workers) would count against mem_limit
     mem_limit: 1g
-    tmpfs:
-      - /tmp
     environment:
       APP_ENV: production
       HOST: 0.0.0.0

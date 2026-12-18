@@ -27,7 +27,11 @@ import (
 	"go.mongodb.org/mongo-driver/mongo/options"
 )
 
-const maxConcurrentProcessors = 5
+const (
+	maxConcurrentProcessors = 5
+	// 2 x264 jobs saturate the 1 CPU the compose files give this service; more just slows each one toward its timeout
+	maxConcurrentVideoTranscodes = 2
+)
 
 func main() {
 	_ = godotenv.Load()
@@ -86,6 +90,7 @@ func main() {
 		storage.Compressed{Storage: compressedStore},
 		pubsub.NewChannelGetter(rds),
 		redisCache.NewAttemptCounter(rds),
+		maxConcurrentVideoTranscodes,
 	)
 
 	// Own pool: blocking queue reads would otherwise starve the attempt-counter calls above.
