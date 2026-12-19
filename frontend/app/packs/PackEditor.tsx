@@ -18,6 +18,7 @@ import NewRoomModal from "@/components/NewRoomModal";
 import { User } from "@/types/user";
 import { MdContentPaste, MdOutlineContentCopy } from "react-icons/md";
 import { RiDraggable } from "react-icons/ri";
+import { FaGlobe, FaLock } from "react-icons/fa6";
 import {
   IoIosAdd,
   IoIosArrowDown as ChevronDown,
@@ -158,8 +159,6 @@ function cacheUrlMappings(
   });
 }
 
-const selectCls =
-  "h-9 pl-2.5 pr-8 bg-background border border-border text-on-background rounded-lg text-sm outline-none focus-ring appearance-none";
 const iconBtnCls =
   "h-6 w-6 inline-flex items-center justify-center rounded-md text-on-surface-muted hover:bg-surface-raised hover:text-on-surface transition-colors duration-150";
 const dangerIconBtnCls =
@@ -738,13 +737,24 @@ export default function PackEditor({
 
             <div className="grid grid-cols-2 gap-2 w-full sm:flex sm:w-auto sm:items-center">
               {readOnly ? (
-                <span className="h-8 px-2.5 flex items-center justify-center bg-surface-raised border border-border text-on-surface-muted rounded-lg text-sm capitalize">
+                <span className="h-8 px-1 inline-flex items-center justify-center gap-1.5 text-sm text-on-surface-muted capitalize">
+                  {pack.type === "public" ? (
+                    <FaGlobe size={12} />
+                  ) : (
+                    <FaLock size={12} />
+                  )}
                   {pack.type}
                 </span>
               ) : (
-                <div className="relative">
+                <label className="relative h-8 px-1 inline-flex items-center justify-center gap-1.5 text-sm text-on-surface-muted hover:text-on-surface transition-colors duration-150 cursor-pointer">
+                  {pack.type === "public" ? (
+                    <FaGlobe size={12} />
+                  ) : (
+                    <FaLock size={12} />
+                  )}
                   <select
-                    className={`${selectCls} w-full`}
+                    aria-label="Pack visibility"
+                    className="appearance-none bg-transparent pr-4 outline-none cursor-pointer"
                     value={pack.type}
                     onChange={(e) =>
                       setPack({
@@ -756,10 +766,11 @@ export default function PackEditor({
                     <option value="public">Public</option>
                     <option value="private">Private</option>
                   </select>
-                  <div className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center text-on-surface-muted">
-                    <SelectArrow size={14} />
-                  </div>
-                </div>
+                  <SelectArrow
+                    size={12}
+                    className="pointer-events-none absolute right-1"
+                  />
+                </label>
               )}
               {actionButton}
             </div>
