@@ -87,6 +87,8 @@ services:
 
         Use confidence < 0.6 only when the answer is genuinely ambiguous. Do not explain your reasoning.
       AI_VALIDATION_TIMEOUT: 60
+    tmpfs:
+      - /tmp
 
   # Pulls raw-bucket upload notifications from a Redis list fed by Minio (event rule added by minio-init)
   attachment-processor:
