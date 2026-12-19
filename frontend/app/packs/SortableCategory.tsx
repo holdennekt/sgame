@@ -21,6 +21,7 @@ export default function SortableCategory({
   processing,
   change,
   nameBefore,
+  hideCount = false,
   onSelect,
   onDuplicate,
   onDelete,
@@ -32,6 +33,7 @@ export default function SortableCategory({
   processing: boolean;
   change?: Change;
   nameBefore?: string;
+  hideCount?: boolean;
   onSelect: () => void;
   onDuplicate: () => void;
   onDelete: () => void;
@@ -71,9 +73,11 @@ export default function SortableCategory({
       <span className="truncate flex-1 min-w-0">
         {category.name || <em className="opacity-50">Unnamed</em>}
       </span>
-      <span className="shrink-0 text-[10px] font-medium px-1 rounded leading-4">
-        {category.questions.length}
-      </span>
+      {!hideCount && (
+        <span className="shrink-0 text-[10px] font-medium px-1 rounded leading-4">
+          {category.questions.length}
+        </span>
+      )}
       {processing && (
         <span
           className={`shrink-0 border-2 border-primary border-t-transparent rounded-full animate-spin${

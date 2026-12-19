@@ -284,6 +284,33 @@ export interface HiddenFinalRoundQuestion {
   attachment: Attachment | null;
 }
 
+// Non-owners only get round and category names; questions stay empty.
+export function convertHiddenPackToFormData(pack: HiddenPack): PackFormData {
+  return {
+    name: pack.name,
+    type: pack.type,
+    rounds: pack.rounds.map((r) => ({
+      name: r.name,
+      categories: r.categories.map((c) => ({
+        name: c.name,
+        comment: "",
+        questions: [],
+      })),
+    })),
+    finalRound: {
+      categories: pack.finalRound.categories.map((c) => ({
+        name: c.name,
+        question: {
+          text: "",
+          attachment: { kind: "file" },
+          answers: [],
+          comment: { text: "", attachment: { kind: "file" } },
+        },
+      })),
+    },
+  };
+}
+
 export function convertPackToFormData(
   pack: Omit<Pack, "id" | "createdBy">
 ): PackFormData {

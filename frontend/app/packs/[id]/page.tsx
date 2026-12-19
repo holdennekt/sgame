@@ -3,8 +3,11 @@ import ErrorPage from "@/app/error";
 import Navbar from "@/components/Navbar";
 import { notFound } from "next/navigation";
 import PackEditor from "../PackEditor";
-import HiddenPackView from "./HiddenPackView";
-import { convertPackToFormData, isHiddenPack } from "@/types/pack";
+import {
+  convertHiddenPackToFormData,
+  convertPackToFormData,
+  isHiddenPack,
+} from "@/types/pack";
 import Link from "next/link";
 import { FiArrowLeft, FiLock } from "react-icons/fi";
 import { HttpError } from "@/types/error";
@@ -23,6 +26,8 @@ export default async function Page({ params }: { params: { id: string } }) {
   }
 
   const pack = result;
+  // built before isHiddenPack narrows: a full Pack also satisfies the HiddenPack shape
+  const playPack = pack && { id: params.id, name: pack.name };
 
   return (
     <>
@@ -31,14 +36,13 @@ export default async function Page({ params }: { params: { id: string } }) {
         <div className="flex flex-col h-full rounded-md bg-surface text-on-surface p-4 border border-border">
           {pack === null ? (
             <div className="flex flex-col h-full">
-              <div className="flex items-center gap-3 mb-5">
-                <Link
-                  href="/packs"
-                  className="flex items-center justify-center w-8 h-8 rounded-lg border border-border text-on-surface-muted hover:bg-surface-raised transition-colors duration-150 shrink-0"
-                >
-                  <FiArrowLeft size={16} />
-                </Link>
-              </div>
+              <Link
+                href="/packs"
+                className="flex items-center gap-1 self-start text-sm text-on-surface-muted hover:text-on-surface transition-colors duration-150"
+              >
+                <FiArrowLeft size={14} />
+                Packs
+              </Link>
               <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
                 <div className="w-12 h-12 rounded-full bg-surface-raised border border-border flex items-center justify-center text-on-surface-muted">
                   <FiLock size={20} />
@@ -54,13 +58,21 @@ export default async function Page({ params }: { params: { id: string } }) {
               </div>
             </div>
           ) : isHiddenPack(pack) ? (
-            <HiddenPackView pack={pack} backHref="/packs" />
+            <PackEditor
+              initialPack={convertHiddenPackToFormData(pack)}
+              readOnly
+              hiddenContent
+              backHref="/packs"
+              author={pack.createdBy}
+              playPack={playPack ?? undefined}
+            />
           ) : (
             <PackEditor
               initialPack={convertPackToFormData(pack)}
               readOnly
               backHref="/packs"
               packId={params.id}
+              playPack={playPack ?? undefined}
             />
           )}
         </div>

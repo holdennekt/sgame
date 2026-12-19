@@ -13,7 +13,9 @@ import { toast, ToastContainer } from "react-toastify";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { FaTrashCan } from "react-icons/fa6";
-import { FiArrowLeft, FiCopy } from "react-icons/fi";
+import { FiArrowLeft, FiCopy, FiLock } from "react-icons/fi";
+import NewRoomModal from "@/components/NewRoomModal";
+import { User } from "@/types/user";
 import { MdContentPaste, MdOutlineContentCopy } from "react-icons/md";
 import { RiDraggable } from "react-icons/ri";
 import {
@@ -34,6 +36,7 @@ import {
   CategoryFormData,
   FinalRoundCategoryFormData,
   PackFormData,
+  PackPreview,
   QuestionFormData,
   convertPackFormDataToRequest,
   mapPackAttachments,
@@ -281,14 +284,23 @@ export default function PackEditor({
   draftId,
   packId,
   baseline,
+  hiddenContent = false,
+  author,
+  playPack,
 }: {
   initialPack: PackFormData;
   readOnly?: boolean;
   backHref?: string;
+  /** set for the owner's read-only view; shows the Edit button */
   draftId?: string;
   packId?: string;
   /** the published pack this draft edits; enables change highlighting */
   baseline?: PackFormData;
+  /** non-owner view: only round and category names are known, questions are hidden */
+  hiddenContent?: boolean;
+  author?: User;
+  /** shows a Play button that opens the new-room dialog with this pack */
+  playPack?: PackPreview;
 }) {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -396,6 +408,7 @@ export default function PackEditor({
     [baseline, pack]
   );
 
+  const [playOpen, setPlayOpen] = useState(false);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>(null);
   const [isPublishing, setIsPublishing] = useState(false);
   const [saveErrors, setSaveErrors] = useState<ValidationError[]>([]);
@@ -622,15 +635,30 @@ export default function PackEditor({
   };
 
   const actionButton = readOnly ? (
-    packId && (
-      <button
-        type="button"
-        className="w-full sm:w-auto inline-flex items-center justify-center px-3.5 py-1.5 rounded-md text-sm font-medium bg-primary text-on-primary hover:bg-primary-hover transition-colors duration-150"
-        onClick={handleEdit}
-      >
-        Edit
-      </button>
-    )
+    <>
+      {packId && (
+        <button
+          type="button"
+          className={`w-full sm:w-auto inline-flex items-center justify-center px-3.5 py-1.5 rounded-md text-sm font-medium transition-colors duration-150 ${
+            playPack
+              ? "border border-border text-on-surface hover:bg-surface-raised"
+              : "bg-primary text-on-primary hover:bg-primary-hover"
+          }`}
+          onClick={handleEdit}
+        >
+          Edit
+        </button>
+      )}
+      {playPack && (
+        <button
+          type="button"
+          className="w-full sm:w-auto inline-flex items-center justify-center px-3.5 py-1.5 rounded-md text-sm font-medium bg-primary text-on-primary hover:bg-primary-hover transition-colors duration-150"
+          onClick={() => setPlayOpen(true)}
+        >
+          Play
+        </button>
+      )}
+    </>
   ) : (
     <button
       type="button"
@@ -736,6 +764,21 @@ export default function PackEditor({
               {actionButton}
             </div>
           </div>
+          {author && (
+            <p className="text-xs text-on-surface-muted">
+              by{" "}
+              {author.isDeleted ? (
+                <span className="text-on-surface">{author.name}</span>
+              ) : (
+                <Link
+                  className="text-on-surface hover:text-primary transition-colors duration-150"
+                  href={`/user/${author.id}`}
+                >
+                  {author.name}
+                </Link>
+              )}
+            </p>
+          )}
           {diff && (diff.nameBefore !== undefined || diff.typeBefore) && (
             <PublishedHint
               value={[
@@ -857,6 +900,7 @@ export default function PackEditor({
                                   nameBefore={
                                     diff?.rounds[ri]?.categories[ci]?.nameBefore
                                   }
+                                  hideCount={hiddenContent}
                                   onSelect={() => selectCategory(ri, ci)}
                                   onDuplicate={() => duplicateCategory(ri, ci)}
                                   onDelete={() => deleteCategory(ri, ci)}
@@ -982,6 +1026,7 @@ export default function PackEditor({
                           )}
                           change={diff?.finalCategories[i]?.change}
                           onOpen={() =>
+                            !hiddenContent &&
                             setFinalRoundCategoryModal({
                               isOpen: true,
                               category: cat,
@@ -1050,7 +1095,14 @@ export default function PackEditor({
           <div className="h-px md:h-auto md:w-px self-stretch bg-border" />
 
           <div className="flex-1 min-w-0 min-h-0 overflow-y-auto">
-            {!selectedCategory ? (
+            {hiddenContent ? (
+              <div className="h-full flex flex-col items-center justify-center gap-2 text-on-surface-muted select-none text-center px-4">
+                <FiLock size={18} />
+                <p className="text-sm">
+                  Questions stay hidden until they are played
+                </p>
+              </div>
+            ) : !selectedCategory ? (
               <div className="h-full flex flex-col items-center justify-center gap-2 text-on-surface-muted select-none">
                 <p className="text-sm">Select a category from the sidebar</p>
                 {!readOnly && pack.rounds.length === 0 && (
@@ -1121,6 +1173,13 @@ export default function PackEditor({
           setPasteFinalRoundModal(false);
         }}
       />
+      {playPack && (
+        <NewRoomModal
+          isOpen={playOpen}
+          close={() => setPlayOpen(false)}
+          fixedPack={playPack}
+        />
+      )}
       <ToastContainer
         containerId="editor"
         position="bottom-left"
