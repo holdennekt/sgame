@@ -1,0 +1,35 @@
+# Settings shared by the backend and the attachment processor.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sgame-config
+data:
+  APP_ENV: production
+  HOST: "0.0.0.0"
+  PORT: "80"
+  FRONTEND_URL: http://sgame.local
+  USER_AGENT: SGame/1.0
+
+  MONGO_HOST: sgame-mongo-service
+  MONGO_PORT: "27017"
+  MONGO_NAME: sgame
+
+  REDIS_HOST: sgame-redis-service
+  REDIS_PORT: "6379"
+  REDIS_DB: "0"
+
+  STORAGE_PROVIDER: minio
+  RAW_BUCKET_NAME: attachments-raw
+  PROCESSED_BUCKET_NAME: attachments-processed
+  # presigned URLs are signed for this host; the /storage/ ingress forwards it as the Host header
+  MINIO_ENDPOINT: sgame-minio-service:9000
+  MINIO_USE_SSL: "false"
+
+  TIME_TO_BET: "60"
+  TIME_TO_PASS: "60"
+  QUESTION_DEMO_DURATION: "5"
+
+  # Answer validation by an LLM is off: the moderator validates answers.
+  # To enable it, run Ollama in the cluster (see docker-compose.dev.yaml for the model and prompt)
+  # and set VALIDATOR_TYPE: ollama, OLLAMA_URL and OLLAMA_SYSTEM_PROMPT here.
+  VALIDATOR_TYPE: ""

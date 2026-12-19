@@ -1,13 +1,16 @@
+# Same routing as nginx/default.local.conf: /api to the backend, /storage/ to Minio, everything else to the frontend.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: sgame-ingress
   annotations:
+    # long-lived WebSockets on /api/ws/
     nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
     nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
-    nginx.ingress.kubernetes.io/proxy-buffering: "off"
-
+    # SIQ pack imports are up to 500 MiB
+    nginx.ingress.kubernetes.io/proxy-body-size: 500m
 spec:
+  ingressClassName: nginx
   rules:
     - host: sgame.local
       http:
@@ -26,6 +29,42 @@ spec:
                 name: sgame-frontend-service
                 port:
                   number: 80
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: sgame-storage-ingress
+  annotations:
+    nginx.ingress.kubernetes.io/use-regex: "true"
+    nginx.ingress.kubernetes.io/rewrite-target: /$1
+    # presigned URLs are signed for MINIO_ENDPOINT, so Minio must see that host
+    nginx.ingress.kubernetes.io/upstream-vhost: sgame-minio-service:9000
+    nginx.ingress.kubernetes.io/proxy-body-size: "0"
+    nginx.ingress.kubernetes.io/proxy-request-buffering: "off"
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: sgame.local
+      http:
+        paths:
+          - path: /storage/(.*)
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: sgame-minio-service
+                port:
+                  number: 9000
+---
+# Minio web console
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: sgame-minio-console-ingress
+spec:
+  ingressClassName: nginx
+  rules:
     - host: minio.sgame.local
       http:
         paths:

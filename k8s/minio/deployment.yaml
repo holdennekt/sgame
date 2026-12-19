@@ -4,6 +4,8 @@ metadata:
   name: sgame-minio
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: sgame-minio
@@ -15,8 +17,7 @@ spec:
       containers:
         - name: minio
           image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
-          args:
-            - minio server /data/db --console-address :9001
+          args: ["server", "/data", "--console-address", ":9001"]
           ports:
             - containerPort: 9000
             - containerPort: 9001
@@ -25,16 +26,49 @@ spec:
               valueFrom:
                 secretKeyRef:
                   name: sgame-secrets
-                  key: minio-root-user
+                  key: MINIO_ROOT_USER
             - name: MINIO_ROOT_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: sgame-secrets
-                  key: minio-root-password
+                  key: MINIO_ROOT_PASSWORD
+            - name: REDIS_USER
+              valueFrom:
+                secretKeyRef:
+                  name: sgame-secrets
+                  key: REDIS_USER
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: sgame-secrets
+                  key: REDIS_PASSWORD
+            # Upload notifications for the raw bucket go to a Redis list that the attachment processor consumes.
+            # The bucket event rule itself is added by the sgame-minio-init job.
+            - name: MINIO_NOTIFY_REDIS_ENABLE_SGAME
+              value: "on"
+            - name: MINIO_NOTIFY_REDIS_ADDRESS_SGAME
+              value: sgame-redis-service:6379
+            - name: MINIO_NOTIFY_REDIS_USER_SGAME
+              value: $(REDIS_USER)
+            - name: MINIO_NOTIFY_REDIS_PASSWORD_SGAME
+              value: $(REDIS_PASSWORD)
+            - name: MINIO_NOTIFY_REDIS_KEY_SGAME
+              value: attachment:notifications:queue
+            - name: MINIO_NOTIFY_REDIS_FORMAT_SGAME
+              value: access
+            # buffers events on disk while Redis is unreachable
+            - name: MINIO_NOTIFY_REDIS_QUEUE_DIR_SGAME
+              value: /data/.notify-sgame
+          readinessProbe:
+            httpGet:
+              path: /minio/health/live
+              port: 9000
+            initialDelaySeconds: 5
+            periodSeconds: 5
           volumeMounts:
-            - name: sgame-minio-data
-              mountPath: /data/db
+            - name: data
+              mountPath: /data
       volumes:
-        - name: sgame-minio-data
+        - name: data
           persistentVolumeClaim:
             claimName: sgame-minio-pvc

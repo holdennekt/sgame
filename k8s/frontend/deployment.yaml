@@ -15,8 +15,11 @@ spec:
       containers:
         - name: frontend
           image: sgame-frontend:local
+          imagePullPolicy: Never
           ports:
             - containerPort: 80
           env:
+            - name: PORT
+              value: "80"
             - name: BACKEND_HOST
               value: sgame-backend-service

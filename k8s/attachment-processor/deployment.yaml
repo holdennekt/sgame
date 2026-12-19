@@ -1,0 +1,48 @@
+# Transcodes uploads from the raw bucket into the processed bucket.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sgame-attachment-processor
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: sgame-attachment-processor
+  template:
+    metadata:
+      labels:
+        app: sgame-attachment-processor
+    spec:
+      containers:
+        - name: attachment-processor
+          image: sgame-backend:local
+          imagePullPolicy: Never
+          command: ["/attachment-processor"]
+          envFrom:
+            - configMapRef:
+                name: sgame-config
+            - secretRef:
+                name: sgame-secrets
+          ports:
+            - containerPort: 80
+          readinessProbe:
+            httpGet:
+              path: /metrics
+              port: 80
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          volumeMounts:
+            # disk-backed scratch space for media; a memory-backed one would count against the memory limit
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 4Gi

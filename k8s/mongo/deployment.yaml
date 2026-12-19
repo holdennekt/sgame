@@ -4,6 +4,8 @@ metadata:
   name: sgame-mongo
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: sgame-mongo
@@ -14,31 +16,35 @@ spec:
     spec:
       containers:
         - name: mongo
-          image: mongodb/mongodb-community-server:6.0-ubi8
+          image: mongo:6.0
           ports:
             - containerPort: 27017
-          stdin: true
-          tty: true
           env:
             - name: MONGO_INITDB_ROOT_USERNAME
               valueFrom:
                 secretKeyRef:
                   name: sgame-secrets
-                  key: mongo-root-user
+                  key: MONGO_ROOT_USER
             - name: MONGO_INITDB_ROOT_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: sgame-secrets
-                  key: mongo-root-password
+                  key: MONGO_ROOT_PASSWORD
             - name: MONGO_INITDB_DATABASE
               valueFrom:
-                secretKeyRef:
-                  name: sgame-secrets
-                  key: mongo-name
+                configMapKeyRef:
+                  name: sgame-config
+                  key: MONGO_NAME
+          readinessProbe:
+            exec:
+              command: ["mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 5
           volumeMounts:
-            - name: sgame-mongo-data
+            - name: data
               mountPath: /data/db
       volumes:
-        - name: sgame-mongo-data
+        - name: data
           persistentVolumeClaim:
             claimName: sgame-mongo-pvc

@@ -15,67 +15,26 @@ spec:
       containers:
         - name: backend
           image: sgame-backend:local
+          imagePullPolicy: Never
           ports:
             - containerPort: 80
-          env:
-            - name: GIN_MODE
-              value: release
-            - name: HOST
-              value: "0.0.0.0"
-            - name: PORT
-              value: "80"
-            - name: REDIS_HOST
-              value: sgame-redis-service
-            - name: REDIS_PORT
-              valueFrom:
-                secretKeyRef:
-                  name: sgame-secrets
-                  key: redis-port
-            - name: REDIS_USER
-              valueFrom:
-                secretKeyRef:
-                  name: sgame-secrets
-                  key: redis-user
-            - name: REDIS_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: sgame-secrets
-                  key: redis-password
-            - name: REDIS_DB
-              valueFrom:
-                secretKeyRef:
-                  name: sgame-secrets
-                  key: redis-db
-            - name: MONGO_NAME
-              valueFrom:
-                secretKeyRef:
-                  name: sgame-secrets
-                  key: mongo-name
-            - name: MONGO_CONN_STR
-              valueFrom:
-                secretKeyRef:
-                  name: sgame-secrets
-                  key: mongo-conn-str
-            - name: MINIO_ENDPOINT
-              valueFrom:
-                secretKeyRef:
-                  name: sgame-secrets
-                  key: minio-endpoint
-            - name: MINIO_ACCESS_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: sgame-secrets
-                  key: minio-access-key
-            - name: MINIO_SECRET_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: sgame-secrets
-                  key: minio-secret-key
-            - name: MINIO_USE_SSL
-              value: "false"
-            - name: BUCKET_NAME
-              value: "attachments"
-            - name: FRONTEND_URL
-              value: "http://sgame.local"
-            - name: USER_AGENT
-              value: "SGame/1.0"
+          envFrom:
+            - configMapRef:
+                name: sgame-config
+            - secretRef:
+                name: sgame-secrets
+          readinessProbe:
+            httpGet:
+              path: /metrics
+              port: 80
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          volumeMounts:
+            # the image is FROM scratch and has no /tmp; avatar processing needs one
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 64Mi

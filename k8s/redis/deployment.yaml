@@ -4,6 +4,8 @@ metadata:
   name: sgame-redis
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: sgame-redis
@@ -18,37 +20,28 @@ spec:
           ports:
             - containerPort: 6379
           env:
-            - name: REDIS_ARGS
-              valueFrom:
-                secretKeyRef:
-                  name: sgame-secrets
-                  key: redis-args
-            - name: REDIS_PORT
-              valueFrom:
-                secretKeyRef:
-                  name: sgame-secrets
-                  key: redis-port
             - name: REDIS_USER
               valueFrom:
                 secretKeyRef:
                   name: sgame-secrets
-                  key: redis-user
+                  key: REDIS_USER
             - name: REDIS_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: sgame-secrets
-                  key: redis-password
+                  key: REDIS_PASSWORD
+            # keyspace expiry events drive room timers
+            - name: REDIS_ARGS
+              value: "--user $(REDIS_USER) allcommands allkeys allchannels on >$(REDIS_PASSWORD) --notify-keyspace-events Ex"
           readinessProbe:
             exec:
-              command:
-                - redis-cli
-                - ping
+              command: ["redis-cli", "ping"]
             initialDelaySeconds: 5
             periodSeconds: 10
           volumeMounts:
-            - name: sgame-redis-data
+            - name: data
               mountPath: /data
       volumes:
-        - name: sgame-redis-data
+        - name: data
           persistentVolumeClaim:
             claimName: sgame-redis-pvc
