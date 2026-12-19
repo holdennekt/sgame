@@ -61,6 +61,17 @@ body {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 20%, transparent);
 }
 
+/* read-only fields (pack previews) behave like text: no caret or focus ring, but still selectable */
+input[readonly],
+textarea[readonly] {
+  caret-color: transparent;
+  cursor: default;
+}
+.focus-ring[readonly]:focus {
+  border-color: var(--border);
+  box-shadow: none;
+}
+
 @layer utilities {
   .text-balance {
     text-wrap: balance;
