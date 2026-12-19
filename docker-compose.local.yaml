@@ -101,8 +101,10 @@ services:
       minio:
         condition: service_healthy
     cpus: 1.0
-    # no tmpfs on /tmp: buffered sources/outputs (up to 100 MiB each, 5 workers) would count against mem_limit
     mem_limit: 1g
+    # disk-backed /tmp (the scratch image has none); tmpfs would count buffered media against mem_limit
+    volumes:
+      - attachment_processor_tmp:/tmp
     environment:
       APP_ENV: production
       HOST: 0.0.0.0
@@ -260,3 +262,4 @@ volumes:
   ollama_data:
   prometheus_data:
   grafana_data:
+  attachment_processor_tmp:
