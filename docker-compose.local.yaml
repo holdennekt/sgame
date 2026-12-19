@@ -1,12 +1,19 @@
 services:
+  cloudflared:
+    image: cloudflare/cloudflared:2026.12.0
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARED_TOKEN}
+    depends_on:
+      - nginx
+
   nginx:
     image: nginx:alpine3.23
     ports:
       - 80:80
-      - 443:443
+    environment:
+      DOMAIN: ${DOMAIN}
     volumes:
-      - ./nginx/default.local.conf:/etc/nginx/conf.d/default.conf:ro
-      - /etc/letsencrypt:/etc/letsencrypt:ro
+      - ./nginx/default.local.conf.template:/etc/nginx/templates/default.conf.template:ro
     depends_on:
       frontend:
         condition: service_started
@@ -57,7 +64,7 @@ services:
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
       MINIO_ENDPOINT: minio:9000
       MINIO_USE_SSL: false
-      FRONTEND_URL: http://localhost
+      FRONTEND_URL: https://${DOMAIN}
       USER_AGENT: "SGame/1.0"
       TIME_TO_BET: 60
       TIME_TO_PASS: 60
@@ -128,7 +135,7 @@ services:
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
       MINIO_ENDPOINT: minio:9000
       MINIO_USE_SSL: false
-      FRONTEND_URL: http://localhost
+      FRONTEND_URL: https://${DOMAIN}
       USER_AGENT: "SGame/1.0"
 
   mongodb:
@@ -166,7 +173,7 @@ services:
       - redis_data:/data
 
   ollama:
-    image: ollama/ollama:latest
+    image: ollama/ollama:0.40.24
     ports:
       - 11434:11434
     volumes:
@@ -181,7 +188,7 @@ services:
       start_period: 5s
 
   ollama-init:
-    image: ollama/ollama:latest
+    image: ollama/ollama:0.40.24
     environment:
       OLLAMA_HOST: http://ollama:11434
     entrypoint: ["/bin/sh", "-c"]
@@ -249,7 +256,7 @@ services:
     image: grafana/grafana:12.3.1
     environment:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
-      GF_SERVER_ROOT_URL: https://localhost/grafana/
+      GF_SERVER_ROOT_URL: https://${DOMAIN}/grafana/
       GF_SERVER_SERVE_FROM_SUB_PATH: "true"
     volumes:
       - grafana_data:/var/lib/grafana
