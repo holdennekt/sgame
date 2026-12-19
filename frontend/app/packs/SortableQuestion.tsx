@@ -13,6 +13,7 @@ import {
   FiAlignLeft,
   FiAlertCircle,
 } from "react-icons/fi";
+import { Change } from "@/types/pack_diff";
 
 const iconBtnCls =
   "h-6 w-6 inline-flex items-center justify-center rounded-md text-on-surface-muted hover:bg-surface-raised hover:text-on-surface transition-colors duration-150";
@@ -127,6 +128,7 @@ export default function SortableQuestion({
   id,
   question,
   readOnly,
+  change,
   onOpen,
   onDuplicate,
   onDelete,
@@ -134,6 +136,7 @@ export default function SortableQuestion({
   id: string;
   question: QuestionFormData;
   readOnly: boolean;
+  change?: Change;
   onOpen: () => void;
   onDuplicate: () => void;
   onDelete: () => void;
@@ -194,6 +197,14 @@ export default function SortableQuestion({
         isDragging ? "opacity-50 z-50" : ""
       }`}
     >
+      {change && (
+        <span
+          aria-hidden
+          className={`absolute left-0 top-2 bottom-2 w-1 rounded-r ${
+            change === "added" ? "bg-added" : "bg-edited"
+          }`}
+        />
+      )}
       {!readOnly && (
         <button
           type="button"
@@ -243,6 +254,17 @@ export default function SortableQuestion({
             <span className="px-1.5 py-0.5 rounded-full bg-surface-raised font-medium border border-border">
               {typeLabel[question.type] ?? question.type}
             </span>
+            {change && (
+              <span
+                className={`px-1.5 py-0.5 rounded-full font-medium border ${
+                  change === "added"
+                    ? "text-added border-added/40"
+                    : "text-edited border-edited/40"
+                }`}
+              >
+                {change === "added" ? "New" : "Edited"}
+              </span>
+            )}
             {metaItems.map((item, i) => (
               <React.Fragment key={i}>
                 <span className="opacity-40">·</span>

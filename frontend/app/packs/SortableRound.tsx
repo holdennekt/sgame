@@ -6,6 +6,8 @@ import { FaTrashCan } from "react-icons/fa6";
 import { RiDraggable } from "react-icons/ri";
 import { FiCopy } from "react-icons/fi";
 import { IoIosArrowDown as ChevronDown } from "react-icons/io";
+import { Change } from "@/types/pack_diff";
+import { ChangeDot } from "./ChangeMarks";
 
 const iconBtnCls =
   "h-6 w-6 inline-flex items-center justify-center rounded-md text-on-surface-muted hover:bg-surface-raised hover:text-on-surface transition-colors duration-150";
@@ -18,6 +20,8 @@ export default function SortableRound({
   expanded,
   readOnly,
   processing,
+  change,
+  nameBefore,
   children,
   onToggleExpand,
   onRename,
@@ -29,6 +33,8 @@ export default function SortableRound({
   expanded: boolean;
   readOnly: boolean;
   processing: boolean;
+  change?: Change;
+  nameBefore?: string;
   children: React.ReactNode;
   onToggleExpand: () => void;
   onRename: (name: string) => void;
@@ -77,6 +83,11 @@ export default function SortableRound({
           maxLength={100}
           onChange={(e) => onRename(e.target.value)}
           readOnly={readOnly}
+        />
+        <ChangeDot
+          change={change}
+          detail={nameBefore !== undefined ? `was "${nameBefore}"` : undefined}
+          className="mr-1"
         />
         {processing && (
           <span

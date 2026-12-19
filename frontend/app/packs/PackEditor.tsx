@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import QuestionModal from "./QuestionModal";
 import FinalRoundCategoryModal from "./FinalRoundCategoryModal";
@@ -64,6 +64,8 @@ import {
 } from "@/middleware";
 import { usePack } from "@/hooks/usePack";
 import { convertDraftToFormData, PackDraft } from "@/types/pack_draft";
+import { Change, diffPack } from "@/types/pack_diff";
+import { ChangeDot, PublishedHint, RemovedRow } from "./ChangeMarks";
 
 function parsePath(path: string): string[] {
   return path.split(/[.[\]]+/).filter(Boolean);
@@ -171,6 +173,7 @@ function SortableFinalCategoryItem({
   cat,
   readOnly,
   processing,
+  change,
   onOpen,
   onDuplicate,
   onCopyJson,
@@ -180,6 +183,7 @@ function SortableFinalCategoryItem({
   cat: FinalRoundCategoryFormData;
   readOnly: boolean;
   processing: boolean;
+  change?: Change;
   onOpen: () => void;
   onDuplicate: () => void;
   onCopyJson: () => void;
@@ -203,11 +207,15 @@ function SortableFinalCategoryItem({
         ),
         transition: transform ? transition : undefined,
       }}
-      className={`group flex items-center gap-1.5 rounded-md cursor-pointer text-sm pl-3 py-1 text-on-surface-muted hover:bg-surface-raised hover:text-on-surface transition-colors duration-150${
+      className={`group relative flex items-center gap-1.5 rounded-md cursor-pointer text-sm pl-3 py-1 text-on-surface-muted hover:bg-surface-raised hover:text-on-surface transition-colors duration-150${
         isDragging ? " opacity-50 z-50" : ""
       }`}
       onClick={onOpen}
     >
+      <ChangeDot
+        change={change}
+        className="absolute left-0.5 top-1/2 -translate-y-1/2"
+      />
       <span className="truncate flex-1 min-w-0">{cat.name}</span>
       {processing && (
         <span
@@ -272,12 +280,15 @@ export default function PackEditor({
   backHref,
   draftId,
   packId,
+  baseline,
 }: {
   initialPack: PackFormData;
   readOnly?: boolean;
   backHref?: string;
   draftId?: string;
   packId?: string;
+  /** the published pack this draft edits; enables change highlighting */
+  baseline?: PackFormData;
 }) {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -347,6 +358,7 @@ export default function PackEditor({
     question: QuestionFormData;
     saveQuestion: (q: QuestionFormData) => void;
     validationError?: string;
+    baseline?: QuestionFormData;
   }>({
     isOpen: false,
     question: {
@@ -364,6 +376,7 @@ export default function PackEditor({
     isOpen: boolean;
     category: FinalRoundCategoryFormData;
     saveCategory: (c: FinalRoundCategoryFormData) => void;
+    baseline?: FinalRoundCategoryFormData;
   }>({
     isOpen: false,
     category: {
@@ -377,6 +390,11 @@ export default function PackEditor({
     },
     saveCategory: () => {},
   });
+
+  const diff = useMemo(
+    () => (baseline ? diffPack(baseline, pack) : undefined),
+    [baseline, pack]
+  );
 
   const [saveStatus, setSaveStatus] = useState<SaveStatus>(null);
   const [isPublishing, setIsPublishing] = useState(false);
@@ -571,6 +589,7 @@ export default function PackEditor({
             setQuestionModal({
               isOpen: true,
               question,
+              baseline: diff?.rounds[ri]?.categories[ci]?.questions[qi]?.baseline,
               validationError: fieldLabel
                 ? `${fieldLabel}: ${message}`
                 : message,
@@ -597,6 +616,7 @@ export default function PackEditor({
           isOpen: true,
           category: cat,
           saveCategory: changeFinalRoundCategory.bind(null, i),
+          baseline: diff?.finalCategories[i]?.baseline,
         });
     }
   };
@@ -716,6 +736,16 @@ export default function PackEditor({
               {actionButton}
             </div>
           </div>
+          {diff && (diff.nameBefore !== undefined || diff.typeBefore) && (
+            <PublishedHint
+              value={[
+                diff.nameBefore !== undefined && `"${diff.nameBefore}"`,
+                diff.typeBefore,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            />
+          )}
         </div>
 
         {validationErrors.length > 0 && (
@@ -787,6 +817,8 @@ export default function PackEditor({
                         expanded={expandedRounds[ri]}
                         readOnly={readOnly}
                         processing={roundHasPendingAttachments(round)}
+                        change={diff?.rounds[ri]?.change}
+                        nameBefore={diff?.rounds[ri]?.nameBefore}
                         onToggleExpand={() => toggleRoundExpand(ri)}
                         onRename={(name) => renameRound(ri, name)}
                         onDuplicate={() => duplicateRound(ri)}
@@ -819,12 +851,27 @@ export default function PackEditor({
                                   processing={categoryHasPendingAttachments(
                                     cat
                                   )}
+                                  change={
+                                    diff?.rounds[ri]?.categories[ci]?.change
+                                  }
+                                  nameBefore={
+                                    diff?.rounds[ri]?.categories[ci]?.nameBefore
+                                  }
                                   onSelect={() => selectCategory(ri, ci)}
                                   onDuplicate={() => duplicateCategory(ri, ci)}
                                   onDelete={() => deleteCategory(ri, ci)}
                                 />
                               ))}
                             </SortableContext>
+                            {diff?.rounds[ri]?.removedCategories.map(
+                              (name, i) => (
+                                <RemovedRow
+                                  key={i}
+                                  label={name}
+                                  className="pl-5 py-1"
+                                />
+                              )
+                            )}
                             {!readOnly && (
                               <div className="flex flex-col">
                                 <button
@@ -850,6 +897,13 @@ export default function PackEditor({
                       </SortableRound>
                     ))}
                   </SortableContext>
+                  {diff?.removedRounds.map((name, i) => (
+                    <RemovedRow
+                      key={i}
+                      label={name}
+                      className="pl-5 py-1.5 text-sm"
+                    />
+                  ))}
                   <DragOverlay dropAnimation={null}>
                     {activeId && !String(activeId).startsWith("round-")
                       ? (() => {
@@ -926,6 +980,7 @@ export default function PackEditor({
                           processing={finalRoundCategoryHasPendingAttachments(
                             cat
                           )}
+                          change={diff?.finalCategories[i]?.change}
                           onOpen={() =>
                             setFinalRoundCategoryModal({
                               isOpen: true,
@@ -934,6 +989,7 @@ export default function PackEditor({
                                 null,
                                 i
                               ),
+                              baseline: diff?.finalCategories[i]?.baseline,
                             })
                           }
                           onDuplicate={() => duplicateFinalRoundCategory(i)}
@@ -945,6 +1001,9 @@ export default function PackEditor({
                       ))}
                     </SortableContext>
                   </DndContext>
+                  {diff?.removedFinalCategories.map((name, i) => (
+                    <RemovedRow key={i} label={name} className="pl-3 py-1" />
+                  ))}
 
                   {!readOnly && (
                     <div className="flex flex-col">
@@ -1014,6 +1073,11 @@ export default function PackEditor({
                 setQuestionModal={setQuestionModal}
                 onCopyJson={() => handleCopyJson(selectedCategory)}
                 readOnly={readOnly}
+                diff={
+                  diff?.rounds[selectedRoundIndex]?.categories[
+                    selectedCategoryIndex
+                  ]
+                }
               />
             )}
           </div>
@@ -1027,6 +1091,7 @@ export default function PackEditor({
         saveQuestion={questionModal.saveQuestion}
         validationError={questionModal.validationError}
         readOnly={readOnly}
+        baseline={questionModal.baseline}
       />
       <FinalRoundCategoryModal
         isOpen={finalRoundCategoryModal.isOpen}
@@ -1036,6 +1101,7 @@ export default function PackEditor({
         category={finalRoundCategoryModal.category}
         saveCategory={finalRoundCategoryModal.saveCategory}
         readOnly={readOnly}
+        baseline={finalRoundCategoryModal.baseline}
       />
       <PasteCategoryModal
         isOpen={pasteModal.isOpen}

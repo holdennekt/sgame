@@ -16,6 +16,8 @@
   --secondary: #14b8a6;
   --on-secondary: #ffffff;
   --danger: #ef4444;
+  --added: #16a34a;
+  --edited: #d97706;
 
   --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
   --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
@@ -38,6 +40,8 @@
     --secondary: #2dd4bf;
     --on-secondary: #0f0f0f;
     --danger: #f87171;
+    --added: #4ade80;
+    --edited: #fbbf24;
 
     --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.3);
     --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.4), 0 1px 2px -1px rgb(0 0 0 / 0.4);

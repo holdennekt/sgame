@@ -2,6 +2,8 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Modal from "@/components/Modal";
 import { FinalRoundCategoryFormData, hasAttachment } from "@/types/pack";
 import AttachmentEditor from "./AttachmentEditor";
+import { changedFinalFields } from "@/types/pack_diff";
+import { PublishedHint } from "./ChangeMarks";
 import { IoIosClose } from "react-icons/io";
 
 const inputCls =
@@ -22,12 +24,15 @@ export default function FinalRoundCategoryModal({
   category,
   saveCategory,
   readOnly = false,
+  baseline,
 }: {
   isOpen: boolean;
   close: () => void;
   category: FinalRoundCategoryFormData;
   saveCategory: (category: FinalRoundCategoryFormData) => void;
   readOnly?: boolean;
+  /** the published version of this category; enables "Published: …" hints */
+  baseline?: FinalRoundCategoryFormData;
 }) {
   const [name, setName] = useState(category.name);
   const [text, setText] = useState(category.question.text);
@@ -55,6 +60,13 @@ export default function FinalRoundCategoryModal({
     autoResize(textRef.current);
     autoResize(commentRef.current);
   }, [isOpen, text, comment.text]);
+
+  const published = baseline
+    ? changedFinalFields(
+        { name, question: { text, attachment, answers, comment } },
+        baseline
+      )
+    : {};
 
   const onSave = () => {
     if (!name || name.length > 25)
@@ -113,6 +125,7 @@ export default function FinalRoundCategoryModal({
               required
               readOnly={readOnly}
             />
+            <PublishedHint value={published.name} />
           </div>
 
           <div className="flex flex-col gap-1.5">
@@ -126,6 +139,7 @@ export default function FinalRoundCategoryModal({
               maxLength={1000}
               readOnly={readOnly}
             />
+            <PublishedHint value={published.text} />
           </div>
 
           <AttachmentEditor
@@ -133,6 +147,7 @@ export default function FinalRoundCategoryModal({
             saveAttachment={setAttachment}
             readOnly={readOnly}
           />
+          <PublishedHint value={published.attachment} />
         </div>
 
         <div className="flex flex-col gap-3 w-52">
@@ -188,6 +203,7 @@ export default function FinalRoundCategoryModal({
                 </button>
               </div>
             )}
+            <PublishedHint value={published.answers} />
           </div>
 
           <div className="flex flex-col gap-1.5">
@@ -207,6 +223,7 @@ export default function FinalRoundCategoryModal({
                     maxLength={1000}
                     readOnly={readOnly}
                   />
+                  <PublishedHint value={published.commentText} />
                 </div>
                 <div className="flex flex-col gap-1">
                   <AttachmentEditor
@@ -216,6 +233,7 @@ export default function FinalRoundCategoryModal({
                     }
                     readOnly={readOnly}
                   />
+                  <PublishedHint value={published.commentAttachment} />
                 </div>
               </div>
             </div>

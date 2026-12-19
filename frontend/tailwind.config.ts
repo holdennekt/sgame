@@ -23,6 +23,8 @@ const config: Config = {
         secondary: "var(--secondary)",
         "on-secondary": "var(--on-secondary)",
         danger: "var(--danger)",
+        added: "var(--added)",
+        edited: "var(--edited)",
       },
       boxShadow: {
         sm: "var(--shadow-sm)",

@@ -18,6 +18,8 @@ import {
   arrayMove,
 } from "@dnd-kit/sortable";
 import SortableQuestion from "./SortableQuestion";
+import { CategoryDiff } from "@/types/pack_diff";
+import { PublishedHint, RemovedRow } from "./ChangeMarks";
 
 export default function CategoryEditor({
   roundIndex,
@@ -27,6 +29,7 @@ export default function CategoryEditor({
   setQuestionModal,
   onCopyJson,
   readOnly = false,
+  diff,
 }: {
   roundIndex: number;
   categoryIndex: number;
@@ -37,10 +40,13 @@ export default function CategoryEditor({
       isOpen: boolean;
       question: QuestionFormData;
       saveQuestion: (q: QuestionFormData) => void;
+      baseline?: QuestionFormData;
     }>
   >;
   onCopyJson?: () => void;
   readOnly?: boolean;
+  /** differences from the published pack; undefined when not highlighting */
+  diff?: CategoryDiff;
 }) {
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -109,6 +115,7 @@ export default function CategoryEditor({
     setQuestionModal({
       isOpen: true,
       question,
+      baseline: diff?.questions[qi]?.baseline,
       saveQuestion: (q) =>
         setPack((pack) => {
           pack.rounds[roundIndex].categories[categoryIndex].questions[qi] = q;
@@ -188,6 +195,8 @@ export default function CategoryEditor({
           )}
         </div>
 
+        <PublishedHint value={diff?.nameBefore} />
+
         {autoAssignModal && (
           <div
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
@@ -249,6 +258,7 @@ export default function CategoryEditor({
           onChange={(e) => updateComment(e.target.value)}
           readOnly={readOnly}
         />
+        <PublishedHint value={diff?.commentBefore} />
       </div>
 
       {questions.length === 0 && readOnly ? (
@@ -272,6 +282,7 @@ export default function CategoryEditor({
                   id={String(qi)}
                   question={question}
                   readOnly={readOnly}
+                  change={diff?.questions[qi]?.change}
                   onOpen={() => openQuestionModal(question, qi)}
                   onDuplicate={() => duplicateQuestion(qi)}
                   onDelete={() => deleteQuestion(qi)}
@@ -279,6 +290,14 @@ export default function CategoryEditor({
               ))}
             </SortableContext>
           </DndContext>
+
+          {diff?.removedQuestions.map((q, i) => (
+            <RemovedRow
+              key={i}
+              className="px-4 py-2 rounded-md border border-dashed border-danger/30"
+              label={`${q.value} · ${q.text || q.answers[0] || "question"}`}
+            />
+          ))}
 
           {!readOnly && (
             <button

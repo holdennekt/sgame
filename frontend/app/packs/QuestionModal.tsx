@@ -2,6 +2,8 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Modal from "@/components/Modal";
 import { QuestionFormData, QuestionType } from "@/types/pack";
 import AttachmentEditor from "./AttachmentEditor";
+import { changedQuestionFields } from "@/types/pack_diff";
+import { PublishedHint } from "./ChangeMarks";
 import { IoIosClose, IoIosArrowDown } from "react-icons/io";
 
 const inputCls =
@@ -25,6 +27,7 @@ export default function QuestionModal({
   saveQuestion,
   validationError,
   readOnly = false,
+  baseline,
 }: {
   isOpen: boolean;
   close: () => void;
@@ -32,6 +35,8 @@ export default function QuestionModal({
   saveQuestion: (question: QuestionFormData) => void;
   validationError?: string;
   readOnly?: boolean;
+  /** the published version of this question; enables "Published: …" hints */
+  baseline?: QuestionFormData;
 }) {
   const [value, setValue] = useState(question.value);
   const [type, setType] = useState(question.type);
@@ -62,6 +67,14 @@ export default function QuestionModal({
     autoResize(textRef.current);
     autoResize(commentRef.current);
   }, [isOpen, text, comment.text]);
+
+  // live, so a hint disappears as soon as the field is put back to its published value
+  const published = baseline
+    ? changedQuestionFields(
+        { value: Number(value), type, text, attachment, answers, comment },
+        baseline
+      )
+    : {};
 
   const onSave = () => {
     const numValue = Number(value);
@@ -118,6 +131,7 @@ export default function QuestionModal({
               required
               readOnly={readOnly}
             />
+            <PublishedHint value={published.value} />
           </div>
 
           <div className="flex flex-col gap-1.5">
@@ -137,6 +151,7 @@ export default function QuestionModal({
                 <IoIosArrowDown size={14} />
               </div>
             </div>
+            <PublishedHint value={published.type} />
           </div>
 
           <div className="flex flex-col gap-1.5">
@@ -150,6 +165,7 @@ export default function QuestionModal({
               maxLength={1000}
               readOnly={readOnly}
             />
+            <PublishedHint value={published.text} />
           </div>
 
           <AttachmentEditor
@@ -157,6 +173,7 @@ export default function QuestionModal({
             saveAttachment={setAttachment}
             readOnly={readOnly}
           />
+          <PublishedHint value={published.attachment} />
         </div>
 
         <div className="flex flex-col gap-3 w-52">
@@ -212,6 +229,7 @@ export default function QuestionModal({
                 </button>
               </div>
             )}
+            <PublishedHint value={published.answers} />
           </div>
 
           <div className="flex flex-col gap-1.5">
@@ -231,6 +249,7 @@ export default function QuestionModal({
                     maxLength={1000}
                     readOnly={readOnly}
                   />
+                  <PublishedHint value={published.commentText} />
                 </div>
                 <div className="flex flex-col gap-1">
                   <AttachmentEditor
@@ -240,6 +259,7 @@ export default function QuestionModal({
                     }
                     readOnly={readOnly}
                   />
+                  <PublishedHint value={published.commentAttachment} />
                 </div>
               </div>
             </div>

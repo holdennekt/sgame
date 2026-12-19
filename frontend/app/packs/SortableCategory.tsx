@@ -5,6 +5,8 @@ import { CategoryFormData } from "@/types/pack";
 import { FaTrashCan } from "react-icons/fa6";
 import { RiDraggable } from "react-icons/ri";
 import { FiCopy } from "react-icons/fi";
+import { Change } from "@/types/pack_diff";
+import { ChangeDot } from "./ChangeMarks";
 
 const iconBtnCls =
   "h-6 w-6 inline-flex items-center justify-center rounded-md text-on-surface-muted hover:bg-surface-raised hover:text-on-surface transition-colors duration-150";
@@ -17,6 +19,8 @@ export default function SortableCategory({
   selected,
   readOnly,
   processing,
+  change,
+  nameBefore,
   onSelect,
   onDuplicate,
   onDelete,
@@ -26,6 +30,8 @@ export default function SortableCategory({
   selected: boolean;
   readOnly: boolean;
   processing: boolean;
+  change?: Change;
+  nameBefore?: string;
   onSelect: () => void;
   onDuplicate: () => void;
   onDelete: () => void;
@@ -48,7 +54,7 @@ export default function SortableCategory({
         ),
         transition: transform ? transition : undefined,
       }}
-      className={`group flex items-center gap-1.5 rounded-md cursor-pointer text-sm pl-5 py-1 ${
+      className={`group relative flex items-center gap-1.5 rounded-md cursor-pointer text-sm pl-5 py-1 ${
         isDragging ? "opacity-0" : ""
       } ${
         selected
@@ -57,6 +63,11 @@ export default function SortableCategory({
       }`}
       onClick={onSelect}
     >
+      <ChangeDot
+        change={change}
+        detail={nameBefore !== undefined ? `was "${nameBefore}"` : undefined}
+        className="absolute left-2.5 top-1/2 -translate-y-1/2"
+      />
       <span className="truncate flex-1 min-w-0">
         {category.name || <em className="opacity-50">Unnamed</em>}
       </span>
