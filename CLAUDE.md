@@ -21,6 +21,16 @@ go run ./cmd/server/main.go
 # storage notifications on the raw bucket)
 go run ./cmd/attachment-processor/main.go
 
+# Pack export/import: zip of pack.json + compressed media (internal/packarchive).
+# Import creates a draft owned by -user with ready attachments; publish it from the editor.
+# Easiest via the running processor container (env already set); -T is required so binary data isn't mangled by a TTY.
+# `-out -` streams the zip to stdout, `-` as the file reads it from stdin. Add -f docker-compose.local.yaml locally.
+docker compose exec -T attachment-processor /export-pack -pack <id> -out - > pack.zip   # or -draft <id>
+docker compose exec -T attachment-processor /import-pack -user <login> [-name <new name>] - < pack.zip
+# From the host instead: needs MONGO_*, STORAGE_PROVIDER, PROCESSED_BUCKET_NAME (+ MINIO_* for minio) in env/.env.
+go run ./cmd/export-pack -pack <id> [-out pack.zip]
+go run ./cmd/import-pack -user <login> pack.zip
+
 # Build
 CGO_ENABLED=0 go build -o ./tmp/main ./cmd/server/main.go
 
